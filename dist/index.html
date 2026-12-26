@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f5f1e8" />
+  <title>Wonderways — Family Trivia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Wonderways home"><span class="brand-mark">✳</span><span>Wonder<span>ways</span></span></a>
+      <div class="top-center"><span class="live-dot"></span> THE FAMILY GAME NIGHT</div>
+      <div class="top-actions">
+        <button class="icon-btn" id="soundToggle" aria-label="Toggle sound" title="Toggle sound">♫</button>
+        <button class="icon-btn" id="settingsBtn" aria-label="Settings" title="Settings">⚙</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="screen setup-screen" id="setupScreen">
+        <div class="setup-copy">
+          <div class="eyebrow"><span>✦</span> A LITTLE FRIENDLY COMPETITION</div>
+          <h1>Make tonight<br> <em>memorable.</em></h1>
+          <p class="intro">Roll, roam, and discover your way around the world. Six curious categories, one big finish line.</p>
+          <div class="how-row"><div class="how-icon">🎲</div><div><b>Roll the dice</b><small>Move around the Wonderways board</small></div><span class="how-arrow">→</span><div class="how-icon">🧠</div><div><b>Show what you know</b><small>Collect all six brilliant wedges</small></div></div>
+          <div class="category-preview" id="categoryPreview"></div>
+          <div class="tiny-note">✦ &nbsp;Made for curious minds, ages 8 to 108</div>
+        </div>
+        <div class="setup-card">
+          <div class="card-heading"><div><div class="eyebrow">LET'S GET STARTED</div><h2>Who's playing?</h2></div><span class="player-count" id="playerCount">2 players</span></div>
+          <div class="players-setup" id="playersSetup"></div>
+          <button class="add-player" id="addPlayer">＋ &nbsp; Add a player <small>(up to 6)</small></button>
+          <div class="setup-options">
+            <label class="field-label" for="difficulty">Question difficulty</label>
+            <div class="difficulty-wrap"><select id="difficulty"><option value="mix">A little bit of everything</option><option value="easy">Easy — warm up</option><option value="medium">Medium — think about it</option><option value="hard">Hard — brainy stuff</option></select><span>⌄</span></div>
+          </div>
+          <button class="primary-btn" id="startGame">Let's play <span>→</span></button>
+          <p class="setup-foot">No phones needed. Just one device and your best guesses.</p>
+        </div>
+      </section>
+
+      <section class="screen game-screen hidden" id="gameScreen">
+        <div class="game-heading"><div><div class="eyebrow"><span>✦</span> THE FAMILY GAME NIGHT</div><h1>Wonderways <span>board</span></h1></div><div class="round-pill"><span class="live-dot"></span><span id="roundLabel">ROUND 1</span></div></div>
+        <div class="game-layout">
+          <aside class="left-rail">
+            <div class="turn-card" id="turnCard"></div>
+            <div class="dice-area">
+              <div class="dice-caption">YOUR ROLL</div>
+              <button class="dice" id="rollBtn" aria-label="Roll the dice"><span id="diceFace">⚄</span></button>
+              <div class="roll-hint" id="rollHint">Tap the dice to roll</div>
+            </div>
+            <div class="legend-card"><div class="legend-title">THE SIX WEDGES</div><div id="legendList"></div></div>
+            <button class="text-btn" id="newGameBtn">↺ &nbsp; New game</button>
+          </aside>
+          <div class="board-stage"><div class="board-shadow"></div><svg class="board" id="boardSvg" viewBox="0 0 700 700" role="img" aria-label="Circular Wonderways trivia board"></svg><div class="board-caption"><span>✦</span> THE WONDERWAYS CLUB <span>✦</span></div></div>
+          <aside class="right-rail">
+            <div class="score-card"><div class="score-heading"><div><div class="eyebrow">ON THIS ADVENTURE</div><h2>Scoreboard</h2></div><span class="trophy">🏆</span></div><div id="scoreboard"></div></div>
+            <div class="tip-card"><span class="tip-spark">✦</span><div class="eyebrow">THE BIG IDEA</div><p>Collect all six wedges, then land on the <b>center star</b> for your final challenge!</p><div class="tip-progress" id="tipProgress"></div></div>
+          </aside>
+        </div>
+        <div class="mobile-actions"><button class="primary-btn" id="mobileRoll">Roll the dice <span>🎲</span></button></div>
+      </section>
+    </main>
+    <footer class="footer"><span>WONDERWAYS © 2025</span><span>Curiosity looks good on you.</span><span>PLAY KIND · LEARN LOTS</span></footer>
+  </div>
+
+  <div class="modal-backdrop hidden" id="questionModal" role="dialog" aria-modal="true" aria-labelledby="questionTitle"><div class="question-card"><button class="modal-close" id="closeQuestion" aria-label="Close">×</button><div class="question-top"><span class="category-tag" id="questionCategory"></span><span class="difficulty-tag" id="questionDifficulty"></span></div><div class="question-progress" id="questionProgress"></div><h2 id="questionTitle"></h2><div class="answers" id="answers"></div><div class="answer-feedback" id="answerFeedback" aria-live="polite"></div></div></div>
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="settings-card"><button class="modal-close" id="closeSettings" aria-label="Close">×</button><div class="eyebrow">MAKE IT YOURS</div><h2 id="settingsTitle">Game settings</h2><label class="setting-row"><span><b>Sound effects</b><small>Dice, answers & little celebrations</small></span><input id="settingsSound" type="checkbox" checked></label><label class="setting-row"><span><b>Turn reminders</b><small>Show a little nudge for the current player</small></span><input id="settingsReminders" type="checkbox" checked></label><button class="primary-btn" id="doneSettings">All set <span>✓</span></button></div></div>
+  <div class="modal-backdrop hidden" id="victoryModal" role="dialog" aria-modal="true" aria-labelledby="victoryTitle"><div class="victory-card"><div class="confetti">✦　✧　✦　✧　✦</div><div class="winner-avatar" id="winnerAvatar">🦊</div><div class="eyebrow">A BRILLIANT BRAIN. A VERY BIG WIN.</div><h2 id="victoryTitle"><span id="winnerName">Player</span><br>takes the crown!</h2><p>You mastered all six categories and conquered the final challenge. What a way to play.</p><div class="victory-stats" id="victoryStats"></div><button class="primary-btn" id="playAgain">Play again <span>↺</span></button></div></div>
+  <div class="toast" id="toast" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
