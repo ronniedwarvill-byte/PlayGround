@@ -30,7 +30,7 @@ const FACTS=[
 ];
 const CATEGORY=Object.fromEntries(CATS.map((c,i)=>[c.name,i]));
 let playersSetup=[{name:'Alex',avatar:AVATARS[0]},{name:'Jamie',avatar:AVATARS[2]}];
-let players=[],current=0,round=1,rolling=false,answerLocked=false,questionCount=0,difficulty='mix',soundOn=true,remindersOn=true,audioCtx=null;
+let players=[],current=0,round=1,rolling=false,answerLocked=false,questionCount=0,difficulty='mix',soundOn=true,remindersOn=true,audioCtx=null,musicTimer=null,musicStep=0,musicGain=null;
 const $=id=>document.getElementById(id);
 const setHidden=(el,hide)=>el.classList.toggle('hidden',hide);
 function renderSetup(){
@@ -61,10 +61,43 @@ function renderLegend(){ $('legendList').innerHTML=CATS.map(c=>`<div class="lege
 function renderScores(){const host=$('scoreboard');host.innerHTML=players.map((p,i)=>{const active=i===current;const initials=p.name.trim().slice(0,16)||`Player ${i+1}`;return `<div class="score-player"><div class="score-line"><span class="score-avatar" style="background:${['#e8edf4','#f8e5df','#e2f0e7','#eee6f7','#f7edd8','#e0eef3'][i]}">${p.avatar}</span><span class="score-name">${escapeHtml(initials)}</span>${active?'<span class="score-turn">UP NOW</span>':''}</div><div class="wedges">${CATS.map((c,j)=>`<span class="wedge-dot ${p.wedges.includes(j)?'earned':''}" title="${c.name}" style="${p.wedges.includes(j)?`background:${c.color}`:''}">${p.wedges.includes(j)?c.icon:''}</span>`).join('')}</div><div class="score-track"><i style="width:${p.wedges.length/6*100}%"></i></div></div>`}).join('');$('tipProgress').textContent=`${players[current]?.wedges.length||0} / 6 wedges collected`}
 function renderTurn(){const p=players[current];if(!p)return;const colors=['#e8edf4','#f8e5df','#e2f0e7','#eee6f7','#f7edd8','#e0eef3'];$('turnCard').innerHTML=`<div class="turn-top"><div class="turn-avatar" style="background:${colors[current]}">${p.avatar}</div><div class="turn-meta"><div class="turn-label">${remindersOn?'IT’S YOUR TURN':'CURRENT PLAYER'}</div><div class="turn-name">${escapeHtml(p.name)}</div></div></div><div class="turn-message">${p.wedges.length===6?'✨ All six! Land on the center star to take the final challenge.':`Collect <b>${6-p.wedges.length} more wedge${6-p.wedges.length===1?'':'s'}</b> to unlock the center challenge.`}</div>`;
  $('rollBtn').disabled=rolling;$('rollBtn').style.opacity=rolling?'.6':'1';$('rollHint').textContent=rolling?'Moving around the board…':p.wedges.length===6?'Roll to reach the center star':'Tap the dice to roll';$('roundLabel').textContent=`ROUND ${round}`;renderScores();renderTokens()}
-function beginGame(){players=playersSetup.map((p,i)=>({name:p.name.trim()||`Player ${i+1}`,avatar:p.avatar,pos:0,wedges:[],turns:0}));current=0;round=1;questionCount=0;difficulty=$('difficulty').value;setHidden($('setupScreen'),true);setHidden($('gameScreen'),false);buildBoard();renderLegend();renderTurn();playTone(520,.08,'sine')}
+function beginGame(){players=playersSetup.map((p,i)=>({name:p.name.trim()||`Player ${i+1}`,avatar:p.avatar,pos:0,wedges:[],turns:0}));current=0;round=1;questionCount=0;difficulty=$('difficulty').value;setHidden($('setupScreen'),true);setHidden($('gameScreen'),false);buildBoard();renderLegend();renderTurn();playTone(520,.08,'sine');startMusic()}
 $('startGame').onclick=beginGame;
 function notify(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>t.classList.remove('show'),2200)}
 function playTone(freq=400,duration=.12,type='sine'){if(!soundOn)return;try{audioCtx ||= new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.055,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}}
+
+function startMusic(){
+ if(!soundOn || musicTimer)return;
+ try{
+  audioCtx ||= new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  musicGain ||= audioCtx.createGain();
+  musicGain.gain.setValueAtTime(.018,audioCtx.currentTime);
+  musicGain.disconnect();
+  musicGain.connect(audioCtx.destination);
+  const melody=[261.63,329.63,392,329.63,293.66,349.23,440,349.23,246.94,293.66,369.99,293.66,261.63,329.63,392,493.88];
+  const bass=[130.81,146.83,123.47,130.81];
+  const tick=()=>{
+   if(!soundOn || !musicGain)return;
+   const now=audioCtx.currentTime;
+   const note=melody[musicStep%melody.length];
+   const bassNote=bass[Math.floor(musicStep/4)%bass.length];
+   for(const [freq,duration,volume,type] of [[note,.58,.018,'triangle'],[bassNote,.95,.012,'sine']]){
+    const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+    osc.type=type;osc.frequency.setValueAtTime(freq,now);
+    gain.gain.setValueAtTime(volume,now);gain.gain.exponentialRampToValueAtTime(.001,now+duration);
+    osc.connect(gain);gain.connect(musicGain);osc.start(now);osc.stop(now+duration);
+   }
+   musicStep++;
+  };
+  tick();
+  musicTimer=setInterval(tick,650);
+ }catch(e){}
+}
+function stopMusic(){
+ if(musicTimer){clearInterval(musicTimer);musicTimer=null}
+ if(musicGain&&audioCtx){musicGain.gain.cancelScheduledValues(audioCtx.currentTime);musicGain.gain.setTargetAtTime(.0001,audioCtx.currentTime,.03)}
+}
 function pickDifficulty(){return difficulty==='mix'?['easy','medium','hard'][Math.floor(Math.random()*3)]:difficulty}
 const LEVEL_LABEL={easy:'EASY PEASY',medium:'JUST RIGHT',hard:'BRAIN TEASER'};
 function chooseFact(category,level){const pool=FACTS[category];const idx=Math.floor(Math.random()*pool.length);const [q,a,d]=pool[idx];const openers=['','Quick quiz: ','Here’s one for you — ','Think you know this? ','Curious minds, try this: ','Ready for a little brain spark? '];let prompt=openers[Math.floor(Math.random()*openers.length)]+q;if(level==='hard')prompt=prompt.replace(/^/,'Brain-teaser: ');if(level==='easy')prompt=prompt.replace(/^/,'Warm-up: ');const distractors=[...d].sort(()=>Math.random()-.5).slice(0,3);const options=[a,...distractors].sort(()=>Math.random()-.5);return {prompt,answer:a,options,level}}
@@ -80,6 +113,6 @@ function winGame(){const p=players[current];$('winnerName').textContent=p.name;$
 $('rollBtn').onclick=rollDice;$('mobileRoll').onclick=rollDice;$('closeQuestion').onclick=()=>notify('Choose an answer to finish your turn.');$('questionModal').addEventListener('click',e=>{if(e.target===$('questionModal'))notify('Choose an answer to finish your turn.')});
 $('newGameBtn').onclick=()=>{setHidden($('gameScreen'),true);setHidden($('setupScreen'),false);setHidden($('victoryModal'),true);renderSetup()};$('playAgain').onclick=()=>{setHidden($('victoryModal'),true);beginGame()};
 $('settingsBtn').onclick=()=>setHidden($('settingsModal'),false);$('closeSettings').onclick=$('doneSettings').onclick=()=>setHidden($('settingsModal'),true);$('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))setHidden($('settingsModal'),true)});
-$('soundToggle').onclick=()=>{soundOn=!soundOn;$('settingsSound').checked=soundOn;$('soundToggle').textContent=soundOn?'♫':'♪';$('soundToggle').style.color=soundOn?'#4a5360':'#d88448';if(soundOn)playTone(560,.1)};$('settingsSound').onchange=e=>{soundOn=e.target.checked;$('soundToggle').textContent=soundOn?'♫':'♪'};$('settingsReminders').onchange=e=>{remindersOn=e.target.checked;if(players.length)renderTurn()};
+$('soundToggle').onclick=()=>{soundOn=!soundOn;$('settingsSound').checked=soundOn;$('soundToggle').textContent=soundOn?'♫':'♪';$('soundToggle').style.color=soundOn?'#4a5360':'#d88448';if(soundOn){playTone(560,.1);startMusic()}else stopMusic()};$('settingsSound').onchange=e=>{soundOn=e.target.checked;$('soundToggle').textContent=soundOn?'♫':'♪';if(soundOn){startMusic();playTone(560,.1)}else stopMusic()};$('settingsReminders').onchange=e=>{remindersOn=e.target.checked;if(players.length)renderTurn()};
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!$('gameScreen').classList.contains('hidden')&&$('questionModal').classList.contains('hidden')&&!rolling){e.preventDefault();rollDice()}if(e.key==='Escape'){if(!$('settingsModal').classList.contains('hidden'))setHidden($('settingsModal'),true)}});
 renderSetup();setCategoryPreview();
